@@ -13,7 +13,9 @@ set -euo pipefail
 #   PRESENTER_CIDR=<your-ip>/32
 #   OWNER_TAG=khoa-cli
 
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$PATH:/c/Program Files/Amazon/AWSCLIV2:/c/Program Files/Amazon/SessionManagerPlugin/bin"
+export MSYS_NO_PATHCONV=1
+export MSYS2_ARG_CONV_EXCL="*"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REGION="${AWS_REGION:-ap-southeast-2}"
@@ -21,7 +23,32 @@ OWNER_TAG="${OWNER_TAG:-khoa-cli}"
 PROJECT_TAG="quiz-service-seminar"
 STATE_FILE="$SCRIPT_DIR/.deploy-state.env"
 
-for bin in aws python3 tar base64 curl; do
+resolve_python3() {
+  local cand
+  for cand in python3 python python3.14 python3.13 python3.12; do
+    if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys; raise SystemExit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1; then
+      printf '%s\n' "$cand"
+      return 0
+    fi
+  done
+  return 1
+}
+
+to_native_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -m "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+PYTHON_BIN=$(resolve_python3 || true)
+if [[ -z "$PYTHON_BIN" ]]; then
+  echo "Missing required tool: python3" >&2
+  exit 1
+fi
+
+for bin in aws tar base64 curl; do
   if ! command -v "$bin" >/dev/null 2>&1; then
     echo "Missing required tool: $bin" >&2
     exit 1
@@ -64,9 +91,10 @@ cat > "$TRUST_FILE" <<'EOF'
   ]
 }
 EOF
+TRUST_FILE_NATIVE=$(to_native_path "$TRUST_FILE")
 aws iam create-role \
   --role-name quizlab-ec2-ssm-role \
-  --assume-role-policy-document "file://$TRUST_FILE" \
+  --assume-role-policy-document "file://$TRUST_FILE_NATIVE" \
   --tags "Key=Project,Value=$PROJECT_TAG" "Key=Owner,Value=$OWNER_TAG" >/dev/null
 rm -f "$TRUST_FILE"
 
@@ -87,10 +115,11 @@ cat > "$POLICY_FILE" <<EOF
   ]
 }
 EOF
+POLICY_FILE_NATIVE=$(to_native_path "$POLICY_FILE")
 aws iam put-role-policy \
   --role-name quizlab-ec2-ssm-role \
   --policy-name quizlab-read-valkey-param \
-  --policy-document "file://$POLICY_FILE"
+  --policy-document "file://$POLICY_FILE_NATIVE"
 rm -f "$POLICY_FILE"
 
 aws iam create-instance-profile \
@@ -173,7 +202,7 @@ aws elasticache create-cache-subnet-group \
   --subnet-ids "$PRIV_2A" "$PRIV_2B" \
   --tags "Key=Project,Value=$PROJECT_TAG" "Key=Owner,Value=$OWNER_TAG" >/dev/null
 
-python3 - <<PYEOF
+"$PYTHON_BIN" - <<PYEOF
 import secrets, string, subprocess
 
 AWS = 'aws'
@@ -272,6 +301,7 @@ mkdir -p /opt/quizlab /etc/quizlab
 chmod 700 /etc/quizlab
 EOF
 
+USERDATA_FILE_NATIVE=$(to_native_path "$USERDATA_FILE")
 sleep 8
 EC2_A=$(aws ec2 run-instances \
   --region "$REGION" \
@@ -280,7 +310,7 @@ EC2_A=$(aws ec2 run-instances \
   --subnet-id "$PUB_2A" \
   --security-group-ids "$SG_BACKEND" \
   --iam-instance-profile Name=quizlab-ec2-ssm-profile \
-  --user-data "file://$USERDATA_FILE" \
+  --user-data "file://$USERDATA_FILE_NATIVE" \
   --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=quizlab-ec2-a},{Key=Project,Value=$PROJECT_TAG},{Key=Owner,Value=$OWNER_TAG}]" "ResourceType=volume,Tags=[{Key=Name,Value=quizlab-ec2-a-root},{Key=Project,Value=$PROJECT_TAG},{Key=Owner,Value=$OWNER_TAG}]" \
   --query "Instances[0].InstanceId" --output text)
 
@@ -291,7 +321,7 @@ EC2_B=$(aws ec2 run-instances \
   --subnet-id "$PUB_2B" \
   --security-group-ids "$SG_BACKEND" \
   --iam-instance-profile Name=quizlab-ec2-ssm-profile \
-  --user-data "file://$USERDATA_FILE" \
+  --user-data "file://$USERDATA_FILE_NATIVE" \
   --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=quizlab-ec2-b},{Key=Project,Value=$PROJECT_TAG},{Key=Owner,Value=$OWNER_TAG}]" "ResourceType=volume,Tags=[{Key=Name,Value=quizlab-ec2-b-root},{Key=Project,Value=$PROJECT_TAG},{Key=Owner,Value=$OWNER_TAG}]" \
   --query "Instances[0].InstanceId" --output text)
 rm -f "$USERDATA_FILE"
@@ -408,8 +438,9 @@ fi
 echo "[8/8] Deploying app container to EC2 A and B via SSM..."
 TAR_FILE=$(mktemp --suffix=.tar.gz)
 tar -czf "$TAR_FILE" -C "$SCRIPT_DIR" package.json Dockerfile .dockerignore src public
+TAR_FILE_NATIVE=$(to_native_path "$TAR_FILE")
 
-python3 - <<PYEOF
+"$PYTHON_BIN" - <<PYEOF
 import base64, json, subprocess, time, urllib.request
 
 AWS = 'aws'
@@ -423,7 +454,7 @@ TG_B = '$TG_B'
 VALKEY_HOST = '$VALKEY_ENDPOINT'
 VALKEY_PORT = '$VALKEY_PORT'
 
-with open('$TAR_FILE', 'rb') as f:
+with open('$TAR_FILE_NATIVE', 'rb') as f:
     tar_b64 = base64.b64encode(f.read()).decode('ascii')
 
 cmd_ids = []

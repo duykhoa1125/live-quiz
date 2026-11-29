@@ -608,3 +608,148 @@ File này lưu toàn bộ lịch sử thực hiện công việc, thao tác chi 
 
 ### 6. Đối chiếu tiêu chí nghiệm thu
 - Không làm thay đổi bảng tổng hợp **10/10 tiêu chí đã Đạt** ở Mục 12 của `docs/ALB_ElastiCache_Demo_Handover.md`; bổ sung tài liệu học tập trực quan giúp người mới nắm nhanh toàn bộ kiến trúc và kinh nghiệm thực tế của dự án.
+
+## Entry #16 — 2026-11-29 22:22 — Kiểm tra dự án sau khi chuyển từ WSL về Windows và cài đặt công cụ còn thiếu
+
+### 1. Đã làm gì (Mục tiêu & Phạm vi)
+- **Hạng mục:** Hạ tầng (công cụ CLI trên Windows) & Ứng dụng & Cache.
+- **Mục tiêu:** Kiểm tra toàn bộ môi trường chạy local, Docker, xác thực AWS và script triển khai/dọn dẹp khi chuyển repo từ WSL sang Windows, đồng thời cài đặt các công cụ bị thiếu so với môi trường WSL trước đó.
+- **Công cụ & File đã cài đặt / chỉnh sửa:**
+  - Cài đặt trên Windows: `Amazon.AWSCLI` (`aws-cli/2.42.5`, cài tại `C:\Program Files\Amazon\AWSCLIV2\aws.exe`).
+  - Đang chờ người dùng xác nhận UAC: `Amazon.SessionManagerPlugin` (`1.2.896.0`, trình cài đặt `SessionManagerPluginSetup.exe` đang chờ `consent.exe`).
+  - Chỉnh sửa cấu hình Git cục bộ: `.git/config` (`core.filemode = false`).
+  - Chỉnh sửa script: `seminar-lab/alb-elasticache/deploy-aws.sh`, `seminar-lab/alb-elasticache/cleanup-aws.sh` (tương thích Git Bash trên Windows nhưng vẫn giữ tương thích Linux/WSL và line ending `LF`).
+  - Cập nhật nhật ký: `docs/DEMO_WORKLOG.md` (Entry #16).
+
+### 2. Các thao tác đã thực hiện (Từng bước tái lập được)
+1. Kiểm tra bộ công cụ trên Windows: xác nhận sẵn có `node v24.22.2`, `npm 11.19.1`, `docker 28.3.3` (`desktop-linux`), `python 3.13.11` (`C:\Program Files\Python313\python.exe`), `git 2.48.1.windows.1`, Git Bash (`D:\program file\Git\bin\bash.exe`) và thư mục cấu hình `C:\Users\Khoa\.aws` (trước đây WSL trỏ symlink `/home/khoa/.aws -> /mnt/c/Users/Khoa/.aws`). Xác nhận thiếu `aws` và `session-manager-plugin`.
+2. Chạy smoke test local trên Windows với `PORT=3011`, `BACKEND_ID=A`, `node src/server.js` kiểm tra `/health`, `/lab/a/api/whoami`, `PUT`/`GET`/`DELETE` `store=memory`, `/api/cache-status`, `store=elasticache` (khi chưa cấu hình cache), và `GET /`.
+3. Chạy `docker build -t quizlab:local-check .` và `docker run` trong `seminar-lab/alb-elasticache/`, kiểm tra `/health` và `/lab/b/api/whoami`, sau đó xóa container/image test (`docker rm -f quizlab-local-check` và `docker rmi quizlab:local-check`).
+4. Chạy `winget install --id Amazon.AWSCLI --exact` và `winget install --id Amazon.SessionManagerPlugin --exact`; kiểm tra `aws sts get-caller-identity` và xác nhận không còn tài nguyên `Project=quiz-service-seminar` chạy sót trên `ap-southeast-2`.
+5. Xử lý các điểm khác biệt khi chuyển từ WSL về Windows:
+   - Đặt `git config --local core.filemode false` để xóa trạng thái báo sửa giả (`100755 -> 100644`) của `deploy-aws.sh` và `cleanup-aws.sh` trên NTFS.
+   - Cập nhật `seminar-lab/alb-elasticache/deploy-aws.sh`: bổ sung `resolve_python3` (tránh alias giả của Microsoft Store `WindowsApps\python3.exe`, tự chọn `python` `3.13.11`), `to_native_path` dùng `cygpath -m` cho đường dẫn `file://` của AWS CLI và `open(...)` của Python trên Git Bash, đồng thời thêm đường dẫn mặc định của AWS CLI / Session Manager Plugin vào `PATH` dự phòng trong cả `deploy-aws.sh` và `cleanup-aws.sh`.
+6. Kiểm tra cú pháp và giữ nguyên line ending `LF` bằng `python`, Git Bash (`bash -n`, test đóng gói `tar` + đọc bằng Python + gọi `aws --version`, test guard `./cleanup-aws.sh`) và WSL (`bash -n`).
+
+### 3. Kết quả quan sát thực tế
+- **Trạng thái:** `PARTIAL` (Ứng dụng Node.js, Docker, AWS CLI, xác thực AWS và tương thích script Git Bash đều hoạt động `PASS`; riêng `Session Manager Plugin` đang đợi người dùng bấm **Yes** ở hộp thoại UAC của Windows).
+- **Kết quả kiểm tra chi tiết:**
+  - **Node.js local smoke test:** `/health` `200`, `/lab/a/api/whoami` `200`, `PUT`/`GET`/`DELETE` `store=memory` `200`, `/api/cache-status` `503`, `store=elasticache` chưa cấu hình `503`, `GET /` `200` (`32,651` bytes).
+  - **Docker Desktop (`28.3.3`):** `docker build` từ `node:24-alpine` thành công, container test trả `DOCKER_HEALTH` (`200`) và `DOCKER_WHOAMI` (`backendId: "A"`).
+  - **AWS CLI v2 (`2.42.5`):** `aws sts get-caller-identity` trả `Account: "493093379780"`, `Arn: "arn:aws:iam::493093379780:user/khoa-cli"`. Các lệnh kiểm tra `ap-southeast-2` (`ec2 describe-vpcs`, `elbv2 describe-load-balancers`, `elasticache describe-replication-groups`) không còn tài nguyên lab.
+  - **Script trên Windows Git Bash & WSL:** `deploy-aws.sh` (`LF`, `24,038` bytes) và `cleanup-aws.sh` (`LF`, `5,607` bytes) đạt `DEPLOY_SYNTAX_OK`, `CLEANUP_SYNTAX_OK`, `WSL_SYNTAX_OK`; thử nghiệm thực tế trước khi sửa cho thấy `file:///tmp/...` thất bại (`FILE_POSIX_FAIL`) còn `cygpath -m` (`file://C:/...`) thành công (`FILE_MIXED_OK`).
+- **Vướng mắc còn lại:** `C:\Program Files\Amazon\SessionManagerPlugin\bin\session-manager-plugin.exe` chưa có do tiến trình cài đặt `SessionManagerPluginSetup.exe` (`1.2.896.0`) đang chờ xác nhận UAC (`consent.exe`) trên màn hình Windows.
+
+### 4. Cách tự thực hiện lại / Chạy trên Windows
+- **Hoàn tất cài Session Manager Plugin (nếu chưa bấm UAC):** Bấm **Yes** ở hộp thoại UAC đang mở, hoặc mở PowerShell mới chạy `winget install --id Amazon.SessionManagerPlugin --exact` và xác nhận bằng `session-manager-plugin --version`.
+- **Chạy local trên PowerShell:**
+  ```powershell
+  cd seminar-lab\alb-elasticache
+  $env:PORT = '3000'; $env:BACKEND_ID = 'A'; npm start
+  ```
+- **Chạy script deploy/cleanup trên Windows:** Mở **Git Bash** (không dùng `cmd`/`PowerShell` trực tiếp cho file `.sh`), mở cửa sổ terminal mới để nhận `PATH` mới của AWS CLI và chạy:
+  ```bash
+  ./seminar-lab/alb-elasticache/deploy-aws.sh
+  ./seminar-lab/alb-elasticache/cleanup-aws.sh --yes
+  ```
+  *(Không chạy `deploy-aws.sh` trong phiên kiểm tra này để tránh phát sinh chi phí AWS).*
+
+### 5. Lưu ý để giải đáp nếu có người hỏi & Giới hạn
+- `python3` trên Windows có thể trỏ vào shortcut rỗng của Microsoft Store (`WindowsApps\python3.exe`); `deploy-aws.sh` đã tự tránh lỗi này qua hàm `resolve_python3`.
+- Chưa chạy thật `deploy-aws.sh` từ đầu đến cuối trên Windows (chỉ kiểm tra cú pháp, hàm tìm `python`, `cygpath -m`, `tar`, `aws sts`, và cơ chế đọc tar bằng Python) để giữ nguyên trạng thái đã cleanup 100% trên AWS.
+- Chưa kiểm tra chạy thực tế `aws ssm start-session` trên Windows vì `Session Manager Plugin` vẫn đang chờ người dùng bấm xác nhận UAC và hiện chưa có EC2 nào đang bật.
+
+### 6. Đối chiếu tiêu chí nghiệm thu
+- Không làm thay đổi kết quả **10/10 tiêu chí đã Đạt** ở Mục 12 của `docs/ALB_ElastiCache_Demo_Handover.md`; chỉ đảm bảo môi trường làm việc trên Windows sẵn sàng tái lập lab hoặc vận hành SSM khi cần.
+
+## Entry #17 — 2026-11-29 22:30 — Sửa lỗi chuyển đổi đường dẫn MSYS2 trong Git Bash (`MSYS_NO_PATHCONV`) và kiểm tra trạng thái cài đặt
+
+### 1. Đã làm gì (Mục tiêu & Phạm vi)
+- **Hạng mục:** Hạ tầng (tương thích script trên Windows Git Bash).
+- **Mục tiêu:** Kiểm tra nguyên nhân và khắc phục lỗi Git Bash (MSYS2) tự đổi các tham số bắt đầu bằng `/` (như tên SSM parameter `/aws/service/...` hoặc `/quizlab/valkey_password`) khi truyền vào `aws.exe`, đồng thời kiểm tra lại tiến trình cài đặt `Amazon.SessionManagerPlugin`.
+- **File chỉnh sửa:**
+  - `seminar-lab/alb-elasticache/deploy-aws.sh`
+  - `seminar-lab/alb-elasticache/cleanup-aws.sh`
+  - `docs/DEMO_WORKLOG.md` (bổ sung Entry #17)
+
+### 2. Các thao tác đã thực hiện (Từng bước tái lập được)
+1. Chạy thử `aws ssm get-parameter --region ap-southeast-2 --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64` trong Git Bash (`D:\program file\Git\bin\bash.exe`) có và không có `MSYS_NO_PATHCONV=1`:
+   - Khi không đặt `MSYS_NO_PATHCONV=1`, Git Bash tự chuyển đường dẫn tham số `/aws/service/...` sang đường dẫn thư mục cài Git, khiến `aws.exe` báo `ParameterNotFound`.
+   - Khi đặt `export MSYS_NO_PATHCONV=1` và `export MSYS2_ARG_CONV_EXCL="*"`, lệnh đọc được đúng `ami-07300d93018670078`.
+2. Kiểm tra cơ chế `file://` của `aws.exe` trên Windows trong Git Bash qua `aws sts get-caller-identity --cli-input-json`: `file://$(cygpath -w ...)` và `file://$(cygpath -m ...)` trả về account `493093379780`, còn `file:///$(cygpath -m ...)` lỗi `Invalid argument`.
+3. Bổ sung `export MSYS_NO_PATHCONV=1` và `export MSYS2_ARG_CONV_EXCL="*"` vào `seminar-lab/alb-elasticache/deploy-aws.sh` và `seminar-lab/alb-elasticache/cleanup-aws.sh`.
+4. Kiểm tra lại cú pháp (`bash -n` trên cả Git Bash và WSL), line ending `LF`, guard `./cleanup-aws.sh`, đóng gói `tar` + đọc bằng Python (`resolve_python3` -> `python`), và kiểm tra tiến trình cài `SessionManagerPluginSetup.exe`.
+
+### 3. Kết quả quan sát thực tế
+- **Trạng thái:** `PARTIAL` (Đã khắc phục xong lỗi MSYS2 path conversion trong cả 2 script; riêng `SessionManagerPluginSetup.exe` vẫn đang đợi xác nhận UAC trên Windows).
+- **Kết quả kiểm tra chi tiết:**
+  - `deploy-aws.sh` (`LF`, `24,095` bytes): `GITBASH_DEPLOY_SYNTAX_OK`, `WSL_SYNTAX_OK`, `PYTHON_BIN=python`, `PY_READ_TAR_BYTES= 11401`, `AMI_SSM_OK=ami-07300d93018670078`.
+  - `cleanup-aws.sh` (`LF`, `5,664` bytes): `GITBASH_CLEANUP_SYNTAX_OK`, `WSL_SYNTAX_OK`, `CLEANUP_GUARD_EXIT=1`.
+  - Trạng thái cài công cụ lúc `22:30`: `C:\Program Files\Amazon\AWSCLIV2\aws.exe` đã sẵn sàng (`aws-cli/2.42.5`), `C:\Program Files\Amazon\SessionManagerPlugin\bin\session-manager-plugin.exe` vẫn chưa có (`False`) vì tiến trình `SessionManagerPluginSetup.exe` (`PID 8060`, `25728`) còn đang chờ hộp thoại UAC `consent.exe` (`PID 22372`).
+
+### 4. Cách tự thực hiện lại / Bước tiếp theo
+- Kiểm tra trên thanh Taskbar của Windows biểu tượng chiếc khiên UAC đang nhấp nháy và bấm **Yes** để hoàn tất cài `Session Manager Plugin` (`1.2.896.0`), hoặc nếu hộp thoại đã quá hạn thì mở PowerShell mới chạy lại:
+  ```powershell
+  winget install --id Amazon.SessionManagerPlugin --exact
+  ```
+- Mở cửa sổ Git Bash / PowerShell mới sau khi cài xong và kiểm tra:
+  ```powershell
+  aws --version
+  session-manager-plugin --version
+  ```
+
+### 5. Lưu ý để giải đáp nếu có người hỏi & Giới hạn
+- `MSYS_NO_PATHCONV=1` và `MSYS2_ARG_CONV_EXCL="*"` chỉ tắt chuyển đổi đường dẫn tự động khi Git Bash gọi file thực thi Windows (`aws.exe`), không ảnh hưởng tới `tar`/`mktemp`/`rm` của MSYS hay khi chạy trên Linux/WSL.
+- Chưa chạy đầy đủ `deploy-aws.sh` lên AWS trong lượt kiểm tra này để giữ trạng thái đã cleanup `0` tài nguyên phát sinh chi phí.
+
+### 6. Đối chiếu tiêu chí nghiệm thu
+- Không làm thay đổi kết quả **10/10 tiêu chí đã Đạt** ở Mục 12 của `docs/ALB_ElastiCache_Demo_Handover.md`.
+
+## Entry #18 — 2026-11-29 22:34 — Hoàn tất cài đặt `session-manager-plugin.exe` (user-space) từ gói AWS chính thức
+
+### 1. Đã làm gì (Mục tiêu & Phạm vi)
+- **Hạng mục:** Hạ tầng (công cụ CLI trên Windows).
+- **Mục tiêu:** Dọn tiến trình cài đặt bị treo ở hộp thoại UAC ẩn (`SessionManagerPluginSetup.exe` từ tiến trình nền không hiện giao diện UAC lên màn hình người dùng) và hoàn tất cài đặt `session-manager-plugin.exe` (`1.2.896.0`) từ gói phân phối chính thức của AWS vào thư mục người dùng đã nằm sẵn trong `PATH`.
+- **Công cụ & File đã cài đặt / cập nhật:**
+  - Công cụ mới trên Windows: `C:\Users\Khoa\.local\bin\session-manager-plugin.exe` (`1.2.896.0`, `10,896,608` bytes, chữ ký số hợp lệ của `Amazon Web Services, Inc.`).
+  - Cập nhật nhật ký: `docs/DEMO_WORKLOG.md` (bổ sung Entry #18).
+
+### 2. Các thao tác đã thực hiện (Từng bước tái lập được)
+1. Xác nhận qua ảnh màn hình của người dùng và `Get-Process` rằng hộp thoại UAC của tiến trình `winget`/`SessionManagerPluginSetup.exe` chạy từ background session không hiển thị lên màn hình Desktop; dừng tiến trình cài đặt bị kẹt (`PID 25728`, `8060`, `22788`).
+2. Tải gói chính thức của AWS `https://s3.amazonaws.com/session-manager-downloads/plugin/latest/windows/SessionManagerPlugin.zip` về `%TEMP%\SessionManagerPlugin.zip`.
+3. Kiểm tra nội dung bên trong `package.zip` (gồm `bin/session-manager-plugin.exe`, `README.md`, `RELEASENOTES.md`, `LICENSE`), giải nén `bin/session-manager-plugin.exe` vào `C:\Users\Khoa\.local\bin\session-manager-plugin.exe` (thư mục đã có sẵn trong User `PATH` và trong `PATH` của `deploy-aws.sh`/`cleanup-aws.sh`), rồi xóa file zip tạm.
+4. Kiểm tra chữ ký số (`Get-AuthenticodeSignature`), phiên bản (`--version`), khả năng nhận diện từ Git Bash (`which session-manager-plugin`) và PowerShell với `PATH` lấy từ Windows Registry, và thử gọi `aws ssm start-session --region ap-southeast-2 --target i-00000000000000000`.
+
+### 3. Kết quả quan sát thực tế
+- **Trạng thái:** `PASS` (Hoàn tất đầy đủ toàn bộ công cụ cần thiết trên Windows).
+- **Kết quả kiểm tra chi tiết:**
+  - `Get-AuthenticodeSignature`: `Status: Valid`, `Subject: CN="Amazon Web Services, Inc.", OU=AWS Systems Manager, O="Amazon Web Services, Inc."`.
+  - `aws --version` (từ `C:\Program Files\Amazon\AWSCLIV2\aws.exe`): `aws-cli/2.42.5 Python/3.14.10 Windows/11 exe/AMD64`.
+  - `session-manager-plugin --version` (từ `C:\Users\Khoa\.local\bin\session-manager-plugin.exe`): `1.2.896.0`.
+  - `aws ssm start-session --region ap-southeast-2 --target i-00000000000000000`: không báo thiếu plugin, đi thẳng tới AWS SSM API và trả đúng `TargetNotConnected` (`i-00000000000000000 is not connected`).
+  - `docs/ALB_ElastiCache_Cloud_Guide.html`: nguyên vẹn (`61,652` bytes).
+
+### 4. Cách tự thực hiện lại / Chạy trên Windows
+- Mở cửa sổ **PowerShell** hoặc **Git Bash** mới để nhận đủ `Machine` + `User` `PATH` và kiểm tra:
+  ```powershell
+  aws --version
+  session-manager-plugin --version
+  aws sts get-caller-identity
+  ```
+- Chạy local Node.js:
+  ```powershell
+  cd seminar-lab\alb-elasticache
+  $env:PORT = '3000'; $env:BACKEND_ID = 'A'; npm start
+  ```
+- Chạy script AWS (`deploy-aws.sh` / `cleanup-aws.sh`) bằng **Git Bash**:
+  ```bash
+  ./seminar-lab/alb-elasticache/deploy-aws.sh
+  ./seminar-lab/alb-elasticache/cleanup-aws.sh --yes
+  ```
+
+### 5. Lưu ý để giải đáp nếu có người hỏi & Giới hạn
+- `session-manager-plugin.exe` được cài vào `C:\Users\Khoa\.local\bin\` (tương đương cách đặt trong `~/.local/bin/` ở WSL trước đây), không đăng ký Windows Service `session-manager-plugin` của `install.bat` nhưng hoạt động đầy đủ với `aws ssm start-session` vì AWS CLI tìm binary theo `PATH`.
+- Chưa test kết nối phiên SSM thật vào EC2 đang chạy vì hiện `ap-southeast-2` vẫn giữ nguyên trạng thái đã cleanup `0` tài nguyên phát sinh chi phí.
+
+### 6. Đối chiếu tiêu chí nghiệm thu
+- Không làm thay đổi kết quả **10/10 tiêu chí đã Đạt** ở Mục 12 của `docs/ALB_ElastiCache_Demo_Handover.md`; môi trường Windows đã sẵn sàng chạy local, Docker và thao tác AWS CLI / SSM / deploy-cleanup tương đương môi trường WSL trước đây.
