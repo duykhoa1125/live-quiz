@@ -8,34 +8,33 @@ File này lưu toàn bộ lịch sử thực hiện công việc, thao tác chi 
 
 ## Hướng dẫn tự thực hiện demo nhanh (Runbook tổng hợp)
 
-> **Trạng thái hiện tại:** **Đã hoàn tất cả 10/10 tiêu chí nghiệm thu và đã cleanup sạch toàn bộ tài nguyên AWS trên `ap-southeast-2`** (`Entry #13`). Mã nguồn lab vẫn giữ đầy đủ trong `seminar-lab/alb-elasticache/`, cùng 2 video dự phòng đã quay (`demo1.mp4` `1m33s` và `docs/demo2.mp4` `2m13s`).
+> **Trạng thái hiện tại:** **Đang chạy live trên AWS `ap-southeast-2`** (đã dựng lại từ `deploy-aws.sh` ở `Entry #19` lúc `2026-12-02 15:45`). **Lưu ý chi phí:** hạ tầng đang bật (~`\$0.08–\$0.09/giờ`); nhớ chạy `./seminar-lab/alb-elasticache/cleanup-aws.sh --yes` trong Git Bash ngay sau khi dùng xong.
 
 ### Tài liệu tham chiếu chính
-- Đặc tả & tiêu chí bàn giao: [ALB_ElastiCache_Demo_Handover.md](file:///home/khoa/projects/live-quiz/docs/ALB_ElastiCache_Demo_Handover.md)
-- Checklist công việc trọn phần demo: [DEMO_TASKS.md](file:///home/khoa/projects/live-quiz/docs/DEMO_TASKS.md)
-- Cấu hình AWS, chi phí & cleanup: [AWS_CONFIG_COST_CLEANUP.md](file:///home/khoa/projects/live-quiz/docs/AWS_CONFIG_COST_CLEANUP.md)
-- Biên bản nghiệm thu (đã điền số đo thật): [ACCEPTANCE_REPORT.md](file:///home/khoa/projects/live-quiz/docs/ACCEPTANCE_REPORT.md)
-- Kịch bản 20 phút & timeline từng demo (3 phút/demo): [ALB_ElastiCache_Noi_dung_chi_tiet.md](file:///home/khoa/projects/live-quiz/docs/ALB_ElastiCache_Noi_dung_chi_tiet.md)
-- Kiến thức nền tảng & Q&A: [ALB_ElastiCache_Kien_thuc_theo_slide.md](file:///home/khoa/projects/live-quiz/docs/ALB_ElastiCache_Kien_thuc_theo_slide.md)
-- Cẩm nang HTML tổng hợp cho người mới học Cloud: [ALB_ElastiCache_Cloud_Guide.html](file:///home/khoa/projects/live-quiz/docs/ALB_ElastiCache_Cloud_Guide.html)
+- Đặc tả & tiêu chí bàn giao: [ALB_ElastiCache_Demo_Handover.md](file:///C:/Users/Khoa/Desktop/live-quiz/docs/ALB_ElastiCache_Demo_Handover.md)
+- Checklist công việc trọn phần demo: [DEMO_TASKS.md](file:///C:/Users/Khoa/Desktop/live-quiz/docs/DEMO_TASKS.md)
+- Cấu hình AWS, chi phí & cleanup: [AWS_CONFIG_COST_CLEANUP.md](file:///C:/Users/Khoa/Desktop/live-quiz/docs/AWS_CONFIG_COST_CLEANUP.md)
+- Biên bản nghiệm thu (đã điền số đo thật): [ACCEPTANCE_REPORT.md](file:///C:/Users/Khoa/Desktop/live-quiz/docs/ACCEPTANCE_REPORT.md)
+- Kịch bản 20 phút & timeline từng demo (3 phút/demo): [ALB_ElastiCache_Noi_dung_chi_tiet.md](file:///C:/Users/Khoa/Desktop/live-quiz/docs/ALB_ElastiCache_Noi_dung_chi_tiet.md)
+- Kiến thức nền tảng & Q&A: [ALB_ElastiCache_Kien_thuc_theo_slide.md](file:///C:/Users/Khoa/Desktop/live-quiz/docs/ALB_ElastiCache_Kien_thuc_theo_slide.md)
+- Cẩm nang HTML tổng hợp cho người mới học Cloud: [ALB_ElastiCache_Cloud_Guide.html](file:///C:/Users/Khoa/Desktop/live-quiz/docs/ALB_ElastiCache_Cloud_Guide.html)
 
-### Thông tin cấu hình môi trường (đã dựng & đã cleanup)
+### Thông tin cấu hình môi trường (đang chạy live — Entry #19)
 | Thành phần | Giá trị thực tế | Ghi chú |
 |---|---|---|
 | AWS Region | `ap-southeast-2` (Sydney) | `ap-southeast-1` bị chặn bởi SCP `p-3qq7zdmg` |
-| ALB DNS | `quizlab-alb-1079474885.ap-southeast-2.elb.amazonaws.com` *(đã xóa)* | HTTP port 80 |
-| EC2 A (`BACKEND_ID=A`) | `i-0cca77524a1964c16` (`t3.micro`, `ap-southeast-2a`) *(terminated)* | Vận hành qua SSM Session Manager |
-| EC2 B (`BACKEND_ID=B`) | `i-0ccf80b64328d1526` (`t3.micro`, `ap-southeast-2b`) *(terminated)* | Vận hành qua SSM Session Manager |
-| ElastiCache Valkey | `master.quizlab-valkey.x4rjiz.apse2.cache.amazonaws.com:6379` *(đã xóa)* | Valkey `8.2.0`, `cache.t4g.micro`, TLS + RBAC (`quizlab:*`) |
-| Thư mục code lab | `seminar-lab/alb-elasticache/` | Node.js 24 + Docker, container `quizlab` (`--restart unless-stopped`) |
+| ALB DNS | `quizlab-alb-1884278096.ap-southeast-2.elb.amazonaws.com` | HTTP port 80, SG cho phép CIDR `171.250.163.47/32` |
+| EC2 A (`BACKEND_ID=A`) | `i-0623359dd9b7a68e3` (`t3.micro`, `ap-southeast-2a`) | Vận hành qua SSM Session Manager |
+| EC2 B (`BACKEND_ID=B`) | `i-0f7211a2e92ff9b2f` (`t3.micro`, `ap-southeast-2b`) | Vận hành qua SSM Session Manager |
+| ElastiCache Valkey | `master.quizlab-valkey.x4rjiz.apse2.cache.amazonaws.com:6379` | Valkey `8.2`, `cache.t4g.micro`, TLS + RBAC (`quizlab:*`) |
+| Thư mục code lab | `seminar-lab/alb-elasticache/` | Node.js 24 + Docker, container `quizlab` (`--restart unless-stopped`), state lưu tại `.deploy-state.env` (gitignored) |
 
 ### Tóm tắt trình tự tự chạy 2 demo (đã kiểm chứng trên AWS thật)
 1. **Chuẩn bị trước khi trình diễn:**
-   - Mở trang lab: `http://quizlab-alb-1079474885.ap-southeast-2.elb.amazonaws.com/`
+   - Mở trang lab: `http://quizlab-alb-1884278096.ap-southeast-2.elb.amazonaws.com/`
    - Mở phiên SSM tới EC2 A:
      ```bash
-     export PATH="$HOME/.local/bin:$PATH"
-     aws ssm start-session --region ap-southeast-2 --target i-0cca77524a1964c16
+     aws ssm start-session --region ap-southeast-2 --target i-0623359dd9b7a68e3
      ```
    - Mở sẵn AWS Console ở tab **EC2 → Target Groups (`quizlab-tg-main`) → Targets** và tab **ElastiCache → Valkey caches (`quizlab-valkey`)**.
    - Kiểm tra cả 2 target đang `healthy`, bấm **Kiểm tra Cache Status (A & B)** đều `connected: true`, và reset phòng `demo` ở cả `memory` lẫn `elasticache`.
@@ -753,3 +752,56 @@ File này lưu toàn bộ lịch sử thực hiện công việc, thao tác chi 
 
 ### 6. Đối chiếu tiêu chí nghiệm thu
 - Không làm thay đổi kết quả **10/10 tiêu chí đã Đạt** ở Mục 12 của `docs/ALB_ElastiCache_Demo_Handover.md`; môi trường Windows đã sẵn sàng chạy local, Docker và thao tác AWS CLI / SSM / deploy-cleanup tương đương môi trường WSL trước đây.
+
+## Entry #19 — 2026-12-02 15:46 — Dựng lại hạ tầng AWS thật tại `ap-southeast-2` bằng `deploy-aws.sh` và kiểm tra live
+
+### 1. Đã làm gì (Mục tiêu & Phạm vi)
+- **Hạng mục:** Hạ tầng AWS, Ứng dụng & Cache, Kiểm thử & Demo.
+- **Mục tiêu:** Chạy tự động `seminar-lab/alb-elasticache/deploy-aws.sh` trên Windows Git Bash theo yêu cầu chạy dự án trên AWS thật của người dùng, và kiểm tra các endpoint live.
+- **File cập nhật / sinh tự động (gitignored):**
+  - Sinh tự động (gitignored): `seminar-lab/alb-elasticache/.deploy-state.env`
+  - Cập nhật nhật ký & Runbook: `docs/DEMO_WORKLOG.md` (cập nhật phần đầu Runbook và thêm Entry #19)
+- **Tài nguyên AWS đã tạo tại `ap-southeast-2` (Account `493093379780`, tag `Project=quiz-service-seminar`, `Owner=khoa-cli`):**
+  - IAM & SSM: `quizlab-ec2-ssm-role`, `quizlab-ec2-ssm-profile`, SSM Parameter `SecureString` `/quizlab/valkey_password`.
+  - VPC `vpc-00ac9d793721d53ea`, IGW `igw-00d77ff2c09148892`, 4 subnets (`subnet-0368169cdd79e648d`, `subnet-0e722b231d692fd6b`, `subnet-0dc75a120341a66cc`, `subnet-0d4f1db093575e451`), 2 route tables (`rtb-08a5520b0eba2e144`, `rtb-0f00333bdccf328ea`).
+  - Security Groups: `sg-085b4396debaf2f42` (ALB, TCP 80 từ `171.250.163.47/32`), `sg-01455c04506976096` (backend, TCP 3000 từ SG ALB), `sg-090267f767f536385` (cache, TCP 6379 từ SG backend).
+  - EC2 (`t3.micro`, AL2023): `i-0623359dd9b7a68e3` (A, `ap-southeast-2a`) và `i-0f7211a2e92ff9b2f` (B, `ap-southeast-2b`).
+  - ALB & Target Groups: `quizlab-alb` (`arn:aws:elasticloadbalancing:ap-southeast-2:493093379780:loadbalancer/app/quizlab-alb/fa371bcd05e1d659`, DNS `http://quizlab-alb-1884278096.ap-southeast-2.elb.amazonaws.com/`), `quizlab-tg-main` (`311b1053eb4241c0`), `quizlab-tg-a` (`45cf8240160590b9`), `quizlab-tg-b` (`abd829f289a8623b`).
+  - ElastiCache Valkey (`8.2`, `cache.t4g.micro`, TLS + RBAC `quizlab:*`): `quizlab-valkey`, endpoint `master.quizlab-valkey.x4rjiz.apse2.cache.amazonaws.com:6379`, subnet group `quizlab-cache-subnet-group`, user group `quizlab-user-group`, users `quizlab-app` & `quizlab-default-off`.
+
+### 2. Các thao tác đã thực hiện (Từng bước tái lập được)
+1. Kiểm tra pre-flight xác nhận account `493093379780` và chưa có `quizlab-alb`, `quizlab-valkey`, `.deploy-state.env`.
+2. Lần chạy đầu gặp lỗi mạng/DNS chập chờn tại bước `[2/8]` (`EntityAlreadyExists` trên `quizlab-ec2-ssm-profile` do retry và `Could not connect to the endpoint URL: "https://iam.amazonaws.com/"`); đã dọn 2 đối tượng IAM dở (`quizlab-ec2-ssm-profile`, `quizlab-ec2-ssm-role`) và chạy lại `./seminar-lab/alb-elasticache/deploy-aws.sh` trong Git Bash.
+3. Script chạy trọn vẹn `[1/8]` → `[8/8]`: dựng hạ tầng, đợi Valkey `available` (hết mốc `400s`), deploy container `quizlab` qua SSM lên A và B, chờ ALB `active` và 3 Target Group `healthy`.
+4. Kiểm tra live sau khi deploy trên `http://quizlab-alb-1884278096.ap-southeast-2.elb.amazonaws.com`:
+   - `GET /lab/a/api/cache-status` và `GET /lab/b/api/cache-status`.
+   - Gửi 10 request `GET /api/whoami?_t=1..10` qua `tg-main`.
+   - `PUT /lab/a/api/rooms/verify/scores/alice?store=elasticache` (`{"score":100}`) → `GET /lab/b/api/rooms/verify/leaderboard?store=elasticache` → `DELETE /lab/a/api/lab/rooms/verify?store=elasticache`.
+
+### 3. Kết quả quan sát thực tế
+- **Trạng thái:** `PASS` (Hạ tầng AWS và ứng dụng lab đang chạy live bình thường).
+- **Output thực tế:**
+  - `deploy-aws.sh`: `Deploy A: Success`, `Deploy B: Success`, `ALB active and all target groups healthy.`, `GET / -> HTTP 200`, `GET /health -> HTTP 200`, `GET /lab/a/api/cache-status -> HTTP 200`, `GET /lab/b/api/cache-status -> HTTP 200`.
+  - `cache-status`: A trả `connected: true, tls: true, ping: "PONG", latencyMs: 1`; B trả `connected: true, tls: true, ping: "PONG", latencyMs: 2`.
+  - 10 request `/api/whoami`: `WHOAMI_COUNTS: A=5, B=5`.
+  - Shared cache smoke test (`roomId=verify`): ghi qua A, đọc qua B trả `backendId: "B", storeMode: "elasticache", leaderboard: [{"playerId":"alice","score":100}]`, sau đó `DELETE` trả `status: "reset", deleted: 1` để giữ phòng `demo` sạch.
+
+### 4. Cách tự thực hiện lại / Dừng & Cleanup khi dùng xong
+- **Mở giao diện Web Lab:** `http://quizlab-alb-1884278096.ap-southeast-2.elb.amazonaws.com/` *(chỉ cho phép truy cập từ IP `171.250.163.47/32`; nếu đổi mạng/IP, mở thêm inbound port `80` vào `sg-085b4396debaf2f42`)*.
+- **Mở phiên SSM vào EC2 A hoặc B (PowerShell / Git Bash):**
+  ```powershell
+  aws ssm start-session --region ap-southeast-2 --target i-0623359dd9b7a68e3
+  ```
+- **Cleanup khi dùng xong (bắt buộc để dừng chi phí ~`\$0.08–\$0.09/giờ`):** chạy trong **Git Bash**:
+  ```bash
+  ./seminar-lab/alb-elasticache/cleanup-aws.sh --yes
+  ```
+  *(Script sẽ tự đọc `seminar-lab/alb-elasticache/.deploy-state.env` để xóa đúng các resource IDs của lần deploy này).*
+
+### 5. Lưu ý để giải đáp nếu có người hỏi & Giới hạn
+- Lần dựng này kiểm chứng trực tiếp rằng `deploy-aws.sh` đã chạy trọn vẹn từ đầu đến cuối trên **Windows Git Bash** (dùng `MSYS_NO_PATHCONV=1`, `resolve_python3`, `to_native_path`), điều chưa chạy thử ở `Entry #14`.
+- Chưa chạy lại bài test `docker stop quizlab` / `docker start quizlab` trên cụm EC2 mới này trong Entry #19 (bài test failover đã được nghiệm thu 3 lượt ở `Entry #5`).
+- Nhắc người dùng **chạy cleanup sau khi thử/trình diễn xong** vì tài nguyên đang bật và phát sinh chi phí AWS thật theo giờ.
+
+### 6. Đối chiếu tiêu chí nghiệm thu
+- Giữ nguyên **10/10 tiêu chí đã Đạt** ở Mục 12 của `docs/ALB_ElastiCache_Demo_Handover.md`; môi trường live mới đang sẵn sàng trình diễn và nhớ chạy cleanup sau khi dùng xong.
