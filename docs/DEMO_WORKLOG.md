@@ -805,3 +805,37 @@ File này lưu toàn bộ lịch sử thực hiện công việc, thao tác chi 
 
 ### 6. Đối chiếu tiêu chí nghiệm thu
 - Giữ nguyên **10/10 tiêu chí đã Đạt** ở Mục 12 của `docs/ALB_ElastiCache_Demo_Handover.md`; môi trường live mới đang sẵn sàng trình diễn và nhớ chạy cleanup sau khi dùng xong.
+
+## Entry #20 — 2026-12-03 13:26 — Mở thêm IP Wi-Fi mới (`171.253.139.39/32`) vào Security Group ALB và kiểm tra kết nối
+
+### 1. Đã làm gì (Mục tiêu & Phạm vi)
+- **Hạng mục:** Hạ tầng AWS & Kiểm thử.
+- **Mục tiêu:** Cập nhật inbound rule TCP port `80` trên Security Group của ALB (`sg-085b4396debaf2f42`, `ap-southeast-2`) sau khi người dùng đổi sang mạng Wi-Fi mới, khắc phục lỗi `ERR_CONNECTION_TIMED_OUT` trên trình duyệt.
+- **Tài nguyên AWS & File liên quan:**
+  - AWS Security Group (`ap-southeast-2`): `sg-085b4396debaf2f42` (thêm rule `sgr-0bca712cd513b5f21` cho `171.253.139.39/32`).
+  - Cập nhật nhật ký: `docs/DEMO_WORKLOG.md` (Entry #20).
+
+### 2. Các thao tác đã thực hiện (Từng bước tái lập được)
+1. Kiểm tra public IP mới qua `https://checkip.amazonaws.com` → `171.253.139.39`.
+2. Kiểm tra danh sách CIDR hiện có trên `sg-085b4396debaf2f42` (`171.250.163.47/32`, `14.161.15.193/32`, `14.161.15.0/24`) và thêm rule mới:
+   ```powershell
+   aws ec2 authorize-security-group-ingress --region ap-southeast-2 --group-id sg-085b4396debaf2f42 --protocol tcp --port 80 --cidr 171.253.139.39/32
+   ```
+3. Kiểm tra lại kết nối HTTP tới `http://quizlab-alb-1884278096.ap-southeast-2.elb.amazonaws.com` qua `/health`, `/lab/a/api/cache-status`, `/lab/b/api/cache-status`.
+
+### 3. Kết quả quan sát thực tế
+- **Trạng thái:** `PASS`
+- **Output thực tế:**
+  - `sgr-0bca712cd513b5f21` đã được tạo (`TCP 80`, `171.253.139.39/32`).
+  - `/health`: `{"status":"ok","backendId":"A",...}`.
+  - `/lab/a/api/cache-status`: `connected: true, tls: true, ping: "PONG", latencyMs: 1`.
+  - `/lab/b/api/cache-status`: `connected: true, tls: true, ping: "PONG", latencyMs: 2`.
+
+### 4. Cách tự thực hiện lại
+- Khi đổi mạng Wi-Fi ở buổi trình diễn, lấy IP qua `https://checkip.amazonaws.com` và chạy `aws ec2 authorize-security-group-ingress --region ap-southeast-2 --group-id sg-085b4396debaf2f42 --protocol tcp --port 80 --cidr "<NEW_IP>/32"`, rồi dùng `aws ssm start-session --region ap-southeast-2 --target i-0623359dd9b7a68e3` để kết nối vào EC2 A.
+
+### 5. Lưu ý để giải đáp nếu có người hỏi & Giới hạn
+- Lỗi `ERR_CONNECTION_TIMED_OUT` trước đó đến từ việc mạng cũ xoay IP động (từ `14.161.15.193` sang `14.161.15.92`) khi SG chỉ mở `/32`; trong khi cả 2 EC2 (`i-0623359dd9b7a68e3`, `i-0f7211a2e92ff9b2f`) vẫn `healthy` liên tục.
+
+### 6. Đối chiếu tiêu chí nghiệm thu
+- Không làm thay đổi **10/10 tiêu chí đã Đạt** ở Mục 12 của `docs/ALB_ElastiCache_Demo_Handover.md`; kết nối từ mạng mới đã thông suốt để trình diễn.
