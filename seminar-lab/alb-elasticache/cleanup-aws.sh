@@ -42,7 +42,12 @@ echo "[1/5] Deleting ALB and Target Groups..."
 aws elbv2 delete-load-balancer --region "$REGION" --load-balancer-arn "$ALB_ARN" 2>/dev/null || true
 aws elbv2 wait load-balancers-deleted --region "$REGION" --load-balancer-arns "$ALB_ARN" 2>/dev/null || sleep 15
 for tg in "$TG_MAIN" "$TG_A" "$TG_B"; do
-  aws elbv2 delete-target-group --region "$REGION" --target-group-arn "$tg" 2>/dev/null || true
+  for _ in $(seq 1 10); do
+    if aws elbv2 delete-target-group --region "$REGION" --target-group-arn "$tg" 2>/dev/null; then
+      break
+    fi
+    sleep 3
+  done
 done
 
 echo "[2/5] Deleting ElastiCache Valkey replication group, RBAC, and SSM parameter..."

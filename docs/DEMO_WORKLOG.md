@@ -8,7 +8,7 @@ File này lưu toàn bộ lịch sử thực hiện công việc, thao tác chi 
 
 ## Hướng dẫn tự thực hiện demo nhanh (Runbook tổng hợp)
 
-> **Trạng thái hiện tại:** **Đang chạy live trên AWS `ap-southeast-2`** (đã dựng lại từ `deploy-aws.sh` ở `Entry #19` lúc `2026-12-02 15:45`). **Lưu ý chi phí:** hạ tầng đang bật (~`\$0.08–\$0.09/giờ`); nhớ chạy `./seminar-lab/alb-elasticache/cleanup-aws.sh --yes` trong Git Bash ngay sau khi dùng xong.
+> **Trạng thái hiện tại:** **Đã hoàn tất cả 10/10 tiêu chí nghiệm thu và đã cleanup sạch toàn bộ tài nguyên AWS trên `ap-southeast-2`** (`Entry #13`, `Entry #21`). Mã nguồn lab vẫn giữ đầy đủ trong `seminar-lab/alb-elasticache/`, cùng 2 video dự phòng đã quay (`demo1.mp4` `1m33s` và `docs/demo2.mp4` `2m13s`).
 
 ### Tài liệu tham chiếu chính
 - Đặc tả & tiêu chí bàn giao: [ALB_ElastiCache_Demo_Handover.md](file:///C:/Users/Khoa/Desktop/live-quiz/docs/ALB_ElastiCache_Demo_Handover.md)
@@ -19,15 +19,15 @@ File này lưu toàn bộ lịch sử thực hiện công việc, thao tác chi 
 - Kiến thức nền tảng & Q&A: [ALB_ElastiCache_Kien_thuc_theo_slide.md](file:///C:/Users/Khoa/Desktop/live-quiz/docs/ALB_ElastiCache_Kien_thuc_theo_slide.md)
 - Cẩm nang HTML tổng hợp cho người mới học Cloud: [ALB_ElastiCache_Cloud_Guide.html](file:///C:/Users/Khoa/Desktop/live-quiz/docs/ALB_ElastiCache_Cloud_Guide.html)
 
-### Thông tin cấu hình môi trường (đang chạy live — Entry #19)
+### Thông tin cấu hình môi trường (lần dựng gần nhất Entry #19 — đã cleanup ở Entry #21)
 | Thành phần | Giá trị thực tế | Ghi chú |
 |---|---|---|
 | AWS Region | `ap-southeast-2` (Sydney) | `ap-southeast-1` bị chặn bởi SCP `p-3qq7zdmg` |
-| ALB DNS | `quizlab-alb-1884278096.ap-southeast-2.elb.amazonaws.com` | HTTP port 80, SG cho phép CIDR `171.250.163.47/32` |
-| EC2 A (`BACKEND_ID=A`) | `i-0623359dd9b7a68e3` (`t3.micro`, `ap-southeast-2a`) | Vận hành qua SSM Session Manager |
-| EC2 B (`BACKEND_ID=B`) | `i-0f7211a2e92ff9b2f` (`t3.micro`, `ap-southeast-2b`) | Vận hành qua SSM Session Manager |
-| ElastiCache Valkey | `master.quizlab-valkey.x4rjiz.apse2.cache.amazonaws.com:6379` | Valkey `8.2`, `cache.t4g.micro`, TLS + RBAC (`quizlab:*`) |
-| Thư mục code lab | `seminar-lab/alb-elasticache/` | Node.js 24 + Docker, container `quizlab` (`--restart unless-stopped`), state lưu tại `.deploy-state.env` (gitignored) |
+| ALB DNS | `quizlab-alb-1884278096.ap-southeast-2.elb.amazonaws.com` *(đã xóa)* | HTTP port 80 |
+| EC2 A (`BACKEND_ID=A`) | `i-0623359dd9b7a68e3` (`t3.micro`, `ap-southeast-2a`) *(terminated)* | Vận hành qua SSM Session Manager |
+| EC2 B (`BACKEND_ID=B`) | `i-0f7211a2e92ff9b2f` (`t3.micro`, `ap-southeast-2b`) *(terminated)* | Vận hành qua SSM Session Manager |
+| ElastiCache Valkey | `master.quizlab-valkey.x4rjiz.apse2.cache.amazonaws.com:6379` *(đã xóa)* | Valkey `8.2`, `cache.t4g.micro`, TLS + RBAC (`quizlab:*`) |
+| Thư mục code lab | `seminar-lab/alb-elasticache/` | Node.js 24 + Docker, container `quizlab` (`--restart unless-stopped`), có sẵn `deploy-aws.sh` & `cleanup-aws.sh` |
 
 ### Tóm tắt trình tự tự chạy 2 demo (đã kiểm chứng trên AWS thật)
 1. **Chuẩn bị trước khi trình diễn:**
@@ -839,3 +839,37 @@ File này lưu toàn bộ lịch sử thực hiện công việc, thao tác chi 
 
 ### 6. Đối chiếu tiêu chí nghiệm thu
 - Không làm thay đổi **10/10 tiêu chí đã Đạt** ở Mục 12 của `docs/ALB_ElastiCache_Demo_Handover.md`; kết nối từ mạng mới đã thông suốt để trình diễn.
+
+## Entry #21 — 2026-12-03 16:31 — Cleanup sạch toàn bộ tài nguyên AWS của đợt chạy `Entry #19–#20`
+
+### 1. Đã làm gì (Mục tiêu & Phạm vi)
+- **Hạng mục:** Cleanup.
+- **Mục tiêu:** Xóa toàn bộ tài nguyên AWS phát sinh từ đợt dựng live `Entry #19`–`Entry #20` tại `ap-southeast-2`, hậu kiểm không còn tài nguyên dư và sửa lỗi bỏ sót Target Group trong `cleanup-aws.sh`.
+- **File chỉnh sửa / đã xóa:**
+  - Chỉnh sửa: `seminar-lab/alb-elasticache/cleanup-aws.sh` (thêm vòng lặp thử lại tối đa 10 lần khi xóa Target Group sau khi xóa ALB), `docs/DEMO_WORKLOG.md` (cập nhật trạng thái Runbook đầu file và ghi Entry #21).
+  - Đã xóa tự động: `seminar-lab/alb-elasticache/.deploy-state.env`.
+
+### 2. Các thao tác đã thực hiện (Từng bước tái lập được)
+1. Kiểm tra tồn tại `seminar-lab/alb-elasticache/.deploy-state.env` và chạy `./seminar-lab/alb-elasticache/cleanup-aws.sh --yes` trong Git Bash (`D:\program file\Git\bin\bash.exe`).
+2. Chạy hậu kiểm toàn bộ tài nguyên tại `ap-southeast-2` và IAM (`ec2 describe-vpcs`, `describe-subnets`, `describe-security-groups`, `describe-internet-gateways`, `describe-route-tables`, `describe-instances`, `describe-volumes`, `describe-addresses`, `elbv2 describe-load-balancers`, `describe-target-groups`, `elasticache describe-replication-groups`, `describe-cache-subnet-groups`, `describe-user-groups`, `describe-users`, `ssm get-parameter`, `iam get-role`, `iam get-instance-profile`).
+3. Phát hiện 3 Target Group (`quizlab-tg-a`, `quizlab-tg-b`, `quizlab-tg-main`) chưa bị xóa ngay lúc ALB vừa giải phóng association → chạy `aws elbv2 delete-target-group` cho từng ARN và xác nhận lại `REMAINING_TGS=`.
+4. Cập nhật `seminar-lab/alb-elasticache/cleanup-aws.sh` thêm vòng retry `for _ in $(seq 1 10)` + `sleep 3` cho `delete-target-group` (tương tự phần `delete-security-group`), giữ nguyên line ending `LF` và kiểm tra cú pháp `bash -n`.
+
+### 3. Kết quả quan sát thực tế
+- **Trạng thái:** `PASS`
+- **Tài nguyên đã xóa sạch (đã kiểm chứng trên AWS thật):**
+  - ALB `quizlab-alb` (`fa371bcd05e1d659`), 3 Target Groups `quizlab-tg-main` (`311b1053eb4241c0`), `quizlab-tg-a` (`45cf8240160590b9`), `quizlab-tg-b` (`abd829f289a8623b`).
+  - ElastiCache `quizlab-valkey`, `quizlab-cache-subnet-group`, `quizlab-user-group`, `quizlab-app`, `quizlab-default-off`, SSM `/quizlab/valkey_password`.
+  - EC2 `i-0623359dd9b7a68e3`, `i-0f7211a2e92ff9b2f` ở trạng thái `terminated`; `0` EBS volume, `0` EIP, `0` VPC/Subnet/SG/IGW/Route Table mang tag `Project=quiz-service-seminar`.
+  - IAM `quizlab-ec2-ssm-role` và `quizlab-ec2-ssm-profile` (`NoSuchEntity`).
+
+### 4. Cách tự thực hiện lại nếu cần dựng & dọn sau này
+- Dựng lại từ Git Bash: `./seminar-lab/alb-elasticache/deploy-aws.sh`
+- Dọn sạch từ Git Bash: `./seminar-lab/alb-elasticache/cleanup-aws.sh --yes`
+
+### 5. Lưu ý để giải đáp nếu có người hỏi & Giới hạn
+- Trong AWS ELBv2, `wait load-balancers-deleted` đôi khi trả về trước khi liên kết Target Group kịp giải phóng hoàn toàn, khiến `delete-target-group` chạy ngay sau đó bị `ResourceInUse` (và bị ẩn bởi `2>/dev/null || true`). Việc thêm vòng retry giúp các lần cleanup sau không để sót Target Group.
+- Các tài nguyên gốc không thuộc tag `Project=quiz-service-seminar` (như default VPC, Key Pair có sẵn, IAM user `khoa-cli`) vẫn được giữ nguyên.
+
+### 6. Đối chiếu tiêu chí nghiệm thu
+- Giữ nguyên **10/10 tiêu chí đã Đạt** ở Mục 12 của `docs/ALB_ElastiCache_Demo_Handover.md`; tài nguyên AWS của đợt chạy mới đã được dọn sạch 100%, không còn phát sinh chi phí.
